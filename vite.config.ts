@@ -60,10 +60,10 @@ export default defineConfig(() => {
           clientsClaim: true,
           skipWaiting: true,
           globPatterns: ['**/*.{js,mjs,css,html,ico,png,svg,woff2}'],
-          globIgnores: ['**/assets/aistudio/**', '**/exemple_hamois.json'],
+          globIgnores: ['**/assets/aistudio/**', '**/exemple_hamois.json', '**/Collecteur_et_Pompage_du_Hameau_Assesse.json'],
           maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
           navigateFallback: 'index.html',
-          navigateFallbackDenylist: [/^\/api\//],
+          navigateFallbackDenylist: [/^\/api\//, /\.json$/i],
           runtimeCaching: [
             {
               urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

@@ -347,7 +347,7 @@ export const Tab7Delais: React.FC<Tab7DelaisProps> = ({
             <p className="text-[11px] text-slate-500 dark:text-slate-400">
               {subTab === 'calendrier'
                 ? 'Cliquez ou glissez sur les jours du calendrier pour marquer intempéries, fériés ou congés pré-encodés.'
-                : 'Aperçu A4 Portrait strictement identique au format d’impression INASEP (signatures & pagination par page).'}
+                : 'Aperçu A4 Portrait strictement identique au format d’impression INASEP (pagination par page & signatures en fond de dernière page).'}
             </p>
           </div>
 
@@ -1215,7 +1215,7 @@ export const Tab7Delais: React.FC<Tab7DelaisProps> = ({
           </div>
 
           {/* Signatures impression onglet 7 standard */}
-          <div className="hidden print:grid grid-cols-2 gap-8 pt-6 text-xs">
+          <div className="hidden print:grid grid-cols-2 gap-8 pt-6 text-xs print:break-inside-avoid">
             <div className="border border-slate-300 rounded p-3 min-h-24 flex flex-col justify-between">
               <div>
                 <div className="font-bold">Dressé par le contrôleur de travaux :</div>

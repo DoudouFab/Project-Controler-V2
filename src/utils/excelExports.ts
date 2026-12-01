@@ -1451,10 +1451,10 @@ export async function exportFeuilleDelaisExcel(appData: ProjectData): Promise<vo
       obsParts.length > 0
         ? obsParts.reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / 17)), 0)
         : 1;
-    const lineCount = Math.max(2, detailLines, obsLines);
+    const lineCount = Math.max(1, detailLines, obsLines);
 
     const row = ws.getRow(curRow);
-    row.height = Math.max(24, lineCount * 11);
+    row.height = Math.max(16, lineCount * 11.5);
 
     const sumDed = r.nSam + r.nDim + r.nFer + r.nCon + r.nInt;
     const cellDedVal: ExcelJS.CellValue = estVide
@@ -1467,7 +1467,7 @@ export async function exportFeuilleDelaisExcel(appData: ProjectData): Promise<vo
       : { formula: `B${curRow}-I${curRow}`, result: r.emp };
 
     const vals: ExcelJS.CellValue[] = [
-      `${MOIS_FR[r.m]}\n${r.y}`,
+      MOIS_FR[r.m],
       estVide ? '' : r.nbJ,
       estVide ? '' : r.nSam,
       estVide ? '' : r.nDim,

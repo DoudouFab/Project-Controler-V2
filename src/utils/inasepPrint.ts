@@ -20,7 +20,7 @@ interface TableRowChunk {
 /**
  * Génère le document HTML/CSS multi-pages A4 Portrait exact de la feuille de délais au format INASEP.
  * - Bordures de tableau strictement uniformes (0.75pt partout).
- * - Signature entrepreneur / contrôleur et numérotation "Page X sur Y" en bas de CHAQUE page.
+ * - Numérotation "Page X sur Y" en bas de chaque page ; signature entrepreneur / contrôleur uniquement en fond de dernière page.
  * - Pagination déterministe identique entre l'aperçu écran et l'impression PDF.
  */
 export function buildInasepDelaySheetHtml(appData: ProjectData): string {
@@ -82,14 +82,12 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
       obsParts.length > 0
         ? obsParts.reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / 17)), 0)
         : 1;
-    const lineCount = Math.max(2, detailLines, obsLines);
-    const estHeightMm = Math.max(8.2, lineCount * 3.3 + 1.8);
+    const lineCount = Math.max(1, detailLines, obsLines);
+    const estHeightMm = Math.max(5.4, lineCount * 3.2 + 1.6);
 
     const rowHtml =
       '<tr><td class="mois">' +
       MOIS_FR[r.m] +
-      '<br>' +
-      r.y +
       '</td><td>' +
       (estVide ? '' : r.nbJ) +
       '</td><td>' +
@@ -259,15 +257,16 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
   const USABLE_HEIGHT_MM = 271;
   const HDR_TITRE_MM = 44; // .hdr (~36mm) + .titre (~8mm)
   const THEAD_MM = 38.5; // en-tête colonnes verticales + ligne détail/total
-  const FOOTER_SIG_MM = 24.5; // .sig-spacer min + .sigs + .page-num
+  const FOOTER_NUM_ONLY_MM = 9.5; // .sig-spacer min + .page-num
+  const FOOTER_SIG_EXTRA_MM = 15.5; // hauteur supplémentaire pour .sigs sur la dernière page uniquement
 
   const availBodyPage1 = Math.max(
     45,
-    USABLE_HEIGHT_MM - HDR_TITRE_MM - dlHeightMm - THEAD_MM - FOOTER_SIG_MM
+    USABLE_HEIGHT_MM - HDR_TITRE_MM - dlHeightMm - THEAD_MM - FOOTER_NUM_ONLY_MM
   );
   const availBodyPageN = Math.max(
     55,
-    USABLE_HEIGHT_MM - HDR_TITRE_MM - THEAD_MM - FOOTER_SIG_MM
+    USABLE_HEIGHT_MM - HDR_TITRE_MM - THEAD_MM - FOOTER_NUM_ONLY_MM
   );
 
   interface PageSlice {
@@ -322,14 +321,14 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
 
       const isLastItemsDone = idx >= items.length;
       if (isLastItemsDone) {
-        if (used + summaryHeightMm <= limit) {
+        if (used + summaryHeightMm + FOOTER_SIG_EXTRA_MM <= limit) {
           pages.push({
             includeDl: isFirst,
             tbodyHtml,
             includeSummary: true,
           });
         } else {
-          // Les lignes remplissent cette page ; placer TOTAUX + Délai restant sur la page suivante
+          // Les lignes remplissent cette page ; placer TOTAUX + Délai restant + signatures sur la dernière page
           pages.push({
             includeDl: isFirst,
             tbodyHtml,
@@ -359,6 +358,14 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
         (p.tbodyHtml ? '<tbody>' + p.tbodyHtml + '</tbody>' : '') +
         (p.includeSummary ? '<tbody>' + summaryHtml + '</tbody>' : '');
 
+      const isLastPage = pageIndex === totalPages - 1;
+      const sigsBlock = isLastPage
+        ? '<div class="sigs">' +
+          '<div class="sig"><div class="st">Vu par l\u2019entrepreneur :</div><div class="sl"></div></div>' +
+          '<div class="sig"><div class="st">Dress\u00e9 par le contr\u00f4leur de travaux :</div><div class="sl"></div></div>' +
+          '</div>'
+        : '';
+
       return (
         '<div class="page">' +
         '<div class="hdr">' +
@@ -374,10 +381,7 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
         '</table>' +
         '<div class="sig-spacer"></div>' +
         '<div class="page-bottom">' +
-        '<div class="sigs">' +
-        '<div class="sig"><div class="st">Vu par l\u2019entrepreneur :</div><div class="sl"></div></div>' +
-        '<div class="sig"><div class="st">Dress\u00e9 par le contr\u00f4leur de travaux :</div><div class="sl"></div></div>' +
-        '</div>' +
+        sigsBlock +
         '<div class="page-num">Page ' +
         (pageIndex + 1) +
         ' sur ' +
