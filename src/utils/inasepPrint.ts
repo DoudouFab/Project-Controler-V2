@@ -66,7 +66,7 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
         kind: 'yr',
         year: r.y,
         html: '<tr><td colspan="11" class="yr">' + r.y + '</td></tr>',
-        heightMm: 5.8,
+        heightMm: 4.9,
       });
     }
     const estVide = r.nbJ === 0;
@@ -77,13 +77,16 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
     const obsHtml = obsParts.map(escapeHtml).join('<br>');
     const detailStr = estVide ? '' : r.intDetail || '';
 
-    const detailLines = detailStr ? Math.ceil(detailStr.length / 26) : 1;
+    const detailLines = detailStr ? Math.ceil(detailStr.length / 35) : 1;
     const obsLines =
       obsParts.length > 0
-        ? obsParts.reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / 17)), 0)
+        ? obsParts.reduce((sum, part) => sum + Math.max(1, Math.ceil(part.length / 20)), 0)
         : 1;
-    const lineCount = Math.max(1, detailLines, obsLines);
-    const estHeightMm = Math.max(5.4, lineCount * 3.2 + 1.6);
+    const estHeightMm = Math.max(
+      4.8,
+      detailLines * 2.85 + 1.2,
+      obsLines * 3.4 + 1.2
+    );
 
     const rowHtml =
       '<tr><td class="mois">' +
@@ -171,7 +174,7 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
   }
 
   const summaryHtml = totRow + dRestStr;
-  const summaryHeightMm = 6.5 + dRestCount * 6.4;
+  const summaryHeightMm = 5.3 + dRestCount * 6.2;
 
   const LOGO = INASEP_LOGO_BASE64;
 
@@ -242,10 +245,10 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
   dlHtml += '</div>';
 
   const dlHeightMm =
-    9.5 +
-    (prolongCount > 0 ? prolongCount * 4.4 + 0.6 : 0) +
-    (listeAr.length > 0 ? listeAr.length * 4.4 * 2 + 1.2 : 0) +
-    2.5;
+    8.5 +
+    prolongCount * 4.2 +
+    (listeAr.length > 0 ? listeAr.length * 7.7 + 0.8 : 0) +
+    2.0;
 
   const thHtml =
     '<thead><tr><th class="thl" rowspan="2" style="min-width:18mm">MOIS<br>ANN\u00c9E</th><th class="rot" rowspan="2">NOMBRE DE<br>JOURS CALENDRIER</th><th class="rot" rowspan="2">NOMBRE DE<br>SAMEDI</th><th class="rot" rowspan="2">NOMBRE DE<br>DIMANCHE</th><th class="rot" rowspan="2">NOMBRE DE<br>JOURS F\u00c9RI\u00c9S</th><th class="rot" rowspan="2">NOMBRE DE JOURS<br>VACANCES ANNUELLES</th><th colspan="2">NOMBRE DE JOURS D\u2019INT\u00c9MP\u00c9RIES</th><th class="rot" rowspan="2">NOMBRE TOTAL<br>J. \u00c0 D\u00c9DUIRE</th><th class="rot" rowspan="2">NOMBRE TOTAL<br>J. EMPLOY\u00c9S</th><th class="thl" rowspan="2" style="min-width:20mm">SUSPENSIONS<br>REPRISES<br>OBSERVATIONS</th></tr><tr><th>D\u00c9TAIL</th><th>TOTAL</th></tr></thead>';
@@ -253,12 +256,14 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
   const colgroupHtml =
     '<colgroup><col style="width:24mm"><col style="width:10mm"><col style="width:8mm"><col style="width:12mm"><col style="width:12mm"><col style="width:11mm"><col><col style="width:10mm"><col style="width:11mm"><col style="width:12mm"><col style="width:31mm"></colgroup>';
 
-  // Budget vertical disponible en mm sur A4 (297mm - 22mm marges = 275mm ; sécurité 272mm)
-  const USABLE_HEIGHT_MM = 271;
-  const HDR_TITRE_MM = 44; // .hdr (~36mm) + .titre (~8mm)
-  const THEAD_MM = 38.5; // en-tête colonnes verticales + ligne détail/total
-  const FOOTER_NUM_ONLY_MM = 9.5; // .sig-spacer min + .page-num
-  const FOOTER_SIG_EXTRA_MM = 15.5; // hauteur supplémentaire pour .sigs sur la dernière page uniquement
+  // Budget vertical disponible en mm sur A4 (297mm - 20mm marges = 277mm ; sécurité 275mm)
+  const USABLE_HEIGHT_MM = 275;
+  const titreIntitule = info.intitule || appData.nomProjet || '';
+  const extraTitreWrapMm = titreIntitule.length > 46 ? 3.5 : 0;
+  const HDR_TITRE_MM = 44.5 + extraTitreWrapMm; // .hdr (~37mm) + .titre (~7.5mm)
+  const THEAD_MM = 38; // en-tête colonnes verticales + ligne détail/total + marge
+  const FOOTER_NUM_ONLY_MM = 7; // .sig-spacer min (2mm) + .page-num (~5mm)
+  const FOOTER_SIG_EXTRA_MM = 13.5; // hauteur supplémentaire pour .sigs sur la dernière page uniquement
 
   const availBodyPage1 = Math.max(
     45,
@@ -295,7 +300,7 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
       if (!isFirst && items[idx].kind === 'row') {
         tbodyHtml +=
           '<tr><td colspan="11" class="yr">' + items[idx].year + ' (suite)</td></tr>';
-        used += 5.8;
+        used += 4.9;
       }
 
       while (idx < items.length) {
@@ -396,14 +401,14 @@ export function buildInasepDelaySheetHtml(appData: ProjectData): string {
   const css = `
 *{margin:0;padding:0;box-sizing:border-box;}
 body{font-family:Arial,Helvetica,sans-serif;font-size:9pt;color:#000;background:#cbd5e1;padding:12px 0;font-variant-numeric:tabular-nums;}
-.page{width:210mm;height:297mm;margin:0 auto 14px auto;padding:10mm 10mm 12mm 10mm;background:#fff;box-shadow:0 8px 26px rgba(15,23,42,0.22);display:flex;flex-direction:column;overflow:hidden;}
+.page{width:210mm;height:297mm;margin:0 auto 14px auto;padding:10mm;background:#fff;box-shadow:0 8px 26px rgba(15,23,42,0.22);display:flex;flex-direction:column;overflow:hidden;}
 .page:last-child{margin-bottom:0;}
 .hdr{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:2.5mm;padding-bottom:2mm;border-bottom:0.75pt solid #000;gap:4mm;}
 .hdr-l{flex:1;font-size:9pt;font-family:Arial,Helvetica,sans-serif;}
-.hdr-l .admin-row{display:flex;gap:2mm;line-height:1.55;}
+.hdr-l .admin-row{display:flex;gap:2mm;line-height:1.5;}
 .hdr-l .lbl{font-weight:400;min-width:29mm;white-space:nowrap;}
 .hdr-l .val{font-weight:700;}
-.hdr-r{text-align:right;flex-shrink:0;}
+.hdr-r{text-align:right;flex-shrink:0;line-height:1.15;}
 .hdr-r img{height:18mm;width:auto;object-fit:contain;display:block;margin-bottom:1mm;margin-left:auto;}
 .hdr-r .nom{font-family:"Century Gothic","Trebuchet MS",Arial,sans-serif;font-size:8.5pt;font-weight:700;color:#0B4499;display:block;}
 .hdr-r .sub{font-family:"Century Gothic","Trebuchet MS",Arial,sans-serif;font-size:6.5pt;color:#0B4499;display:block;}
@@ -419,8 +424,8 @@ table.cal thead tr:first-child th{height:31mm;}
 table.cal thead tr:nth-child(2) th{height:5mm;}
 table.cal th.thl{text-align:center;}
 table.cal th.rot{writing-mode:vertical-rl;transform:rotate(180deg);white-space:normal;padding:1.5mm 0.4mm;vertical-align:middle;text-align:center;line-height:1.1;font-size:7pt;}
-table.cal td{border:0.75pt solid #000;padding:0.55mm 0.4mm;text-align:center;vertical-align:middle;font-size:8.5pt;font-family:Arial,Helvetica,sans-serif;color:#000;overflow:hidden;}
-table.cal td.mois{text-align:center;white-space:normal;font-size:8.5pt;line-height:1.25;padding:0.45mm;font-weight:400;}
+table.cal td{border:0.75pt solid #000;padding:0.45mm 0.4mm;text-align:center;vertical-align:middle;font-size:8.5pt;font-family:Arial,Helvetica,sans-serif;color:#000;overflow:hidden;}
+table.cal td.mois{text-align:center;white-space:normal;font-size:8.5pt;line-height:1.2;padding:0.45mm;font-weight:400;}
 table.cal td.det{font-size:7pt;font-family:Arial,Helvetica,sans-serif;white-space:normal;word-break:break-word;line-height:1.15;}
 table.cal td.ded{font-weight:700;}
 table.cal td.num.emp{font-weight:700;}
@@ -435,17 +440,17 @@ table.cal td.drest-l{font-size:8.5pt;font-family:Arial,Helvetica,sans-serif;text
 table.cal td.drest-n{font-size:11pt;font-family:Arial,Helvetica,sans-serif;text-align:center;font-weight:700;}
 table.cal td.drest-n.neg{color:#c00;}
 table.cal td.drest-u{font-size:8.5pt;font-family:Arial,Helvetica,sans-serif;text-align:left;white-space:nowrap;padding-left:1.5mm;}
-.sig-spacer{flex:1 1 auto;min-height:3mm;}
+.sig-spacer{flex:1 1 auto;min-height:2mm;}
 .page-bottom{flex:0 0 auto;page-break-inside:avoid;break-inside:avoid;}
 .sigs{display:grid;grid-template-columns:1fr 1fr;gap:8mm;}
 .sig{font-size:9.5pt;font-family:Calibri,Arial,Helvetica,sans-serif;}
-.sig .st{font-weight:400;margin-bottom:9mm;}
+.sig .st{font-weight:400;margin-bottom:8mm;}
 .sig .sl{border-bottom:0.75pt solid #000;}
-.page-num{margin-top:2.5mm;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#333;}
+.page-num{margin-top:2mm;text-align:right;font-family:Arial,Helvetica,sans-serif;font-size:8pt;color:#333;}
 @page{size:A4 portrait;margin:0;}
 @media print{
   body{background:#fff;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
-  .page{width:210mm;height:296.5mm;margin:0;padding:10mm 10mm 12mm 10mm;box-shadow:none;}
+  .page{width:210mm;height:296.5mm;margin:0;padding:10mm;box-shadow:none;}
   .page:not(:last-child){page-break-after:always;break-after:page;}
 }
 `;
