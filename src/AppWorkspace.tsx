@@ -1,5 +1,6 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowDown,
   ArrowUp,
   CalendarClock,
   ClipboardList,
@@ -207,6 +208,7 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
   });
 
   const [activeTab, setActiveTab] = useState<number>(1);
+  const [visitedTabs, setVisitedTabs] = useState<number[]>([1]);
   const [isDark, setIsDark] = useState<boolean>(() => {
     try {
       return localStorage.getItem(STORAGE_THEME_KEY) === 'dark';
@@ -252,17 +254,29 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
   appDataRef.current = appData;
   activeDossierIdRef.current = activeDossierId;
 
-  const [showScrollTop, setShowScrollTop] = useState<boolean>(false);
+  const activeTabRef = useRef<number>(activeTab);
+  const tabScrollPositionsRef = useRef<Record<number, number>>({});
+  activeTabRef.current = activeTab;
+
   const isFreeScrollHeaderTab =
     activeTab === 2 || activeTab === 4 || activeTab === 5 || activeTab === 6;
 
-  useEffect(() => {
-    const onScroll = () => {
-      setShowScrollTop(window.scrollY > 220);
-    };
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+  const selectTab = useCallback((nextTab: number) => {
+    const prevTab = activeTabRef.current;
+    if (nextTab === prevTab) return;
+    tabScrollPositionsRef.current[prevTab] = window.scrollY;
+    setVisitedTabs((prev) => (prev.includes(nextTab) ? prev : [...prev, nextTab]));
+    setActiveTab(nextTab);
+  }, []);
+
+  useLayoutEffect(() => {
+    const targetY = tabScrollPositionsRef.current[activeTab] ?? 0;
+    window.scrollTo({ top: targetY, behavior: 'auto' });
+    const raf = window.requestAnimationFrame(() => {
+      window.scrollTo({ top: targetY, behavior: 'auto' });
+      window.dispatchEvent(new Event('scroll'));
+    });
+    return () => window.cancelAnimationFrame(raf);
   }, [activeTab]);
 
   useEffect(() => {
@@ -679,10 +693,12 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
         lastAutoSaveAt: lastAutoSaveAt || undefined,
       });
       setDossiers(await listDossiers());
+      tabScrollPositionsRef.current = {};
+      window.scrollTo({ top: 0, behavior: 'auto' });
       if (opts.closeModal) setShowDossiersModal(false);
-      if (opts.tab) setActiveTab(opts.tab);
+      if (opts.tab) selectTab(opts.tab);
     },
-    [autoSaveEnabled, clearHistory, lastAutoSaveAt]
+    [autoSaveEnabled, clearHistory, lastAutoSaveAt, selectTab]
   );
 
   const openParsedJsonProject = async (norm: ProjectData, forceNewDossier: boolean) => {
@@ -762,7 +778,9 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
         setAppData(genererStructureVierge());
         clearHistory();
         setIsDirtySinceJson(false);
-        setActiveTab(1);
+        tabScrollPositionsRef.current = {};
+        window.scrollTo({ top: 0, behavior: 'auto' });
+        selectTab(1);
         notify('info', 'Dossier réinitialisé sur une structure vierge.');
       },
     });
@@ -1071,7 +1089,7 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
             onUpdateData={handleUpdateData}
             onNotify={notify}
             onConfirm={openConfirm}
-            onAfterCloseEA={() => setActiveTab(5)}
+            onAfterCloseEA={() => selectTab(5)}
             onOpenQualiroutes={openQualiroutes}
           />
         );
@@ -1082,7 +1100,7 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
             onUpdateData={handleUpdateData}
             onNotify={notify}
             onConfirm={openConfirm}
-            onAfterDevalider={() => setActiveTab(4)}
+            onAfterDevalider={() => selectTab(4)}
           />
         );
       case 6:
@@ -1345,7 +1363,7 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
                 <button
                   key={tab.id}
                   type="button"
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => selectTab(tab.id)}
                   className={`inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold border-b-2 transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
                     isActive
                       ? 'border-[#1e3a5f] dark:border-sky-400 text-[#1e3a5f] dark:text-sky-300 bg-sky-50/50 dark:bg-sky-950/25 rounded-t-md'
@@ -1367,7 +1385,13 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
           multiPrintBatch ? 'hidden print:hidden' : ''
         }`}
       >
-        {renderTabContent(activeTab)}
+        {navTabs
+          .filter((tab) => visitedTabs.includes(tab.id))
+          .map((tab) => (
+            <div key={tab.id} className={activeTab === tab.id ? 'block' : 'hidden'}>
+              {renderTabContent(tab.id)}
+            </div>
+          ))}
         <div
           className={`text-right text-[10px] text-slate-400 dark:text-slate-600 italic mt-4 ${
             activeTab === 7 ? 'no-print' : ''
@@ -1481,17 +1505,35 @@ export const AppWorkspace: React.FC<AppWorkspaceProps> = ({ session, onSignOut }
         />
       )}
 
-      {showScrollTop && isFreeScrollHeaderTab && (
+      {/* Boutons compacts Haut / Bas toujours visibles */}
+      <div className="no-print fixed bottom-3 left-3 z-40 inline-flex items-center rounded-lg shadow-md border border-slate-300/90 dark:border-slate-700 bg-white/95 dark:bg-slate-900/95 backdrop-blur-xs overflow-hidden">
         <button
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          className="no-print fixed bottom-4 left-4 z-40 inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-[#1e3a5f] hover:bg-[#162d4b] text-white text-xs font-semibold shadow-lg border border-sky-400/30 cursor-pointer"
-          title="Revenir en haut de page et aux onglets"
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          title="Remonter tout en haut"
+          aria-label="Remonter tout en haut"
         >
-          <ArrowUp className="w-3.5 h-3.5" />
+          <ArrowUp className="w-3 h-3" />
           <span>Haut</span>
         </button>
-      )}
+        <div className="w-px h-4 bg-slate-200 dark:bg-slate-700" />
+        <button
+          type="button"
+          onClick={() =>
+            window.scrollTo({
+              top: Math.max(document.documentElement.scrollHeight, document.body.scrollHeight),
+              behavior: 'smooth',
+            })
+          }
+          className="inline-flex items-center gap-1 px-2.5 py-1.5 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+          title="Descendre tout en bas"
+          aria-label="Descendre tout en bas"
+        >
+          <ArrowDown className="w-3 h-3" />
+          <span>Bas</span>
+        </button>
+      </div>
 
       <ConfirmDialog dialog={confirmDialog} onClose={() => setConfirmDialog(null)} />
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
